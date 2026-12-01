@@ -105,6 +105,24 @@ async function init(user){try{state.user=user;const {data,error}=await sb.from('
 function showAppError(e){const msg=e?.message||String(e);console.error('Faith BP Church app:',e);const el=$('appStatus');if(el){el.textContent='The app could not load all data: '+msg;el.classList.remove('hidden')}toast('App error: '+msg)}
 $('logoutBtn').onclick=async()=>{await sb.auth.signOut();location.reload()};
 $('bookingForm').onsubmit=submit;$('dialogCancel').onclick=()=>$('bookingDialog').close();$('refreshBtn').onclick=load;$('roomDate').onchange=e=>{state.date=e.target.value;state.roomWeek=e.target.value;renderRoom()};$('roomSelect').onchange=e=>{state.roomName=e.target.value;state.selection=null;state.roomSelections={};renderRoom()};$('dashboardRoom').onchange=renderDashboard;$('zionRefresh').onclick=loadZionBookings;
+function populateZionEndTimes(){
+ const start=$('zionSubmitStart')?.value||'';
+ const end=$('zionSubmitEnd');
+ if(!end)return;
+ const previous=end.value;
+ const opts=['<option value="">Select end time…</option>'];
+ if(start){
+  const [h,m]=start.split(':').map(Number);
+  const min=h*60+m+30;
+  for(let t=min;t<24*60;t+=30){
+   const hh=String(Math.floor(t/60)).padStart(2,'0'),mm=String(t%60).padStart(2,'0');
+   const hour=Number(hh)%12||12,ampm=Number(hh)>=12?'PM':'AM';
+   opts.push(`<option value="${hh}:${mm}">${hour}:${mm} ${ampm}</option>`);
+  }
+ }
+ end.innerHTML=opts.join('');
+ if(previous && [...end.options].some(o=>o.value===previous))end.value=previous;
+}
 async function initZionSubmitForm(){
  const sel=$('zionSubmitRoom'); if(!sel)return;
  sel.innerHTML='<option value="">Loading Zion rooms…</option>';
@@ -124,14 +142,15 @@ async function initZionSubmitForm(){
  }
  sel.innerHTML='<option value="">Select a room…</option>'+data.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
  $('zionSubmitDate').min=localDate(new Date());
- const slotOptions=['<option value="">Select time…</option>'];
+ const slotOptions=['<option value="">Select start time…</option>'];
  for(let minutes=0;minutes<24*60;minutes+=30){
   const hh=String(Math.floor(minutes/60)).padStart(2,'0'),mm=String(minutes%60).padStart(2,'0');
   const h=Number(hh)%12||12,ampm=Number(hh)>=12?'PM':'AM';
   slotOptions.push(`<option value="${hh}:${mm}">${h}:${mm} ${ampm}</option>`);
  }
  $('zionSubmitStart').innerHTML=slotOptions.join('');
- $('zionSubmitEnd').innerHTML=slotOptions.join('');
+ $('zionSubmitEnd').innerHTML='<option value="">Select end time…</option>';
+ $('zionSubmitStart').onchange=populateZionEndTimes;
  $('zionSubmitMessage').textContent='';
 }
 $('zionSubmitForm').onsubmit=async e=>{
