@@ -114,7 +114,7 @@ function populateZionEndTimes(){
   const [h,m]=startValue.split(':').map(Number);
   const startMinutes=h*60+m;
   // The final permitted booking start is 9:30 PM; bookings may finish by 10:00 PM.
-  for(let t=startMinutes+30;t<=22*60;t+=30){
+  for(let t=startMinutes+30;t<=21*60+30;t+=30){
    const hh=String(Math.floor(t/60)).padStart(2,'0'),mm=String(t%60).padStart(2,'0');
    const hour=Number(hh)%12||12,ampm=Number(hh)>=12?'PM':'AM';
    opts.push(`<option value="${hh}:${mm}">${hour}:${mm} ${ampm}</option>`);
@@ -144,7 +144,7 @@ async function initZionSubmitForm(){
  sel.innerHTML='<option value="">Select a room…</option>'+data.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
  $('zionSubmitDate').min=localDate(new Date());
  const slotOptions=['<option value="">Select start time…</option>'];
- for(let minutes=9*60;minutes<=21*60+30;minutes+=30){
+ for(let minutes=9*60;minutes<=21*60;minutes+=30){
   const hh=String(Math.floor(minutes/60)).padStart(2,'0'),mm=String(minutes%60).padStart(2,'0');
   const h=Number(hh)%12||12,ampm=Number(hh)>=12?'PM':'AM';
   slotOptions.push(`<option value="${hh}:${mm}">${h}:${mm} ${ampm}</option>`);
@@ -159,10 +159,10 @@ $('zionSubmitForm').onsubmit=async e=>{
  const btn=$('zionSubmitButton'),msg=$('zionSubmitMessage');btn.disabled=true;msg.textContent='Submitting to Zion…';
  const startValue=$('zionSubmitStart').value,endValue=$('zionSubmitEnd').value;
  const toMinutes=value=>{const [h,m]=value.split(':').map(Number);return h*60+m};
- if(!startValue||!endValue||toMinutes(startValue)<9*60||toMinutes(startValue)>21*60+30||
-    toMinutes(endValue)<=toMinutes(startValue)||toMinutes(endValue)>22*60||
+ if(!startValue||!endValue||toMinutes(startValue)<9*60||toMinutes(startValue)>21*60||
+    toMinutes(endValue)<=toMinutes(startValue)||toMinutes(endValue)>21*60+30||
     toMinutes(startValue)%30!==0||toMinutes(endValue)%30!==0){
-  $('zionSubmitMessage').textContent='Please choose a start time from 9:00 AM to 9:30 PM and an end time at least 30 minutes later, no later than 10:00 PM.';
+  $('zionSubmitMessage').textContent='Please choose a start time from 9:00 AM to 9:00 PM and an end time at least 30 minutes later, no later than 9:30 PM.';
   $('zionSubmitButton').disabled=false;
   return;
  }

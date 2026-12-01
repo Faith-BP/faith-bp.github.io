@@ -72,3 +72,7 @@
 .zion-submit-card .zion-room-field{display:flex!important;align-items:center;gap:14px;white-space:nowrap}
 .zion-submit-card .zion-room-field select{flex:1;min-width:0;margin-top:0}
 @media(max-width:600px){.zion-submit-card .form-grid{grid-template-columns:1fr}.zion-submit-card .form-grid .full{grid-column:auto}}
+
+/* Align Room and Date fields as matching stacked form controls */
+.zion-submit-card .zion-room-field{display:block!important;white-space:normal!important}
+.zion-submit-card .zion-room-field select{display:block;width:100%;min-height:44px;margin-top:7px;flex:none}
