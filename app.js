@@ -101,16 +101,38 @@ function renderAll(){renderOrgan();renderRoom();renderMine()}
 function tab(name){const role=state.profile?.role||'user';const allowed=role==='admin'?['dashboard','organ','rooms','zion','mine','account','admin']:role==='pianist'?['dashboard','rooms','mine','organ','account']:['dashboard','rooms','mine','account'];if(!allowed.includes(name))return;for(const x of document.querySelectorAll('[data-tab]'))x.classList.toggle('active',x.dataset.tab===name);for(const x of ['dashboard','organ','rooms','zion','mine','account','admin'])$(x+'View').classList.toggle('hidden',x!==name);if(name==='zion')loadZionBookings();if(name==='dashboard')loadDashboard();if(name==='account')renderAccount();if(name==='admin')admin()}
 $('loginResetLink').onclick=async e=>{e.preventDefault();const email=$('email').value.trim(),msg=$('loginResetMessage'),link=$('loginResetLink');msg.classList.remove('hidden');if(!email){msg.textContent='Enter your email address above first, then click Reset Password.';$('email').focus();return}link.setAttribute('aria-disabled','true');msg.textContent='Sending password-reset email…';try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:passwordRedirectUrl()});if(error)throw error;msg.textContent='If an account exists for that address, a password-reset link has been sent. Check your inbox and spam folder.'}catch(err){msg.textContent='Could not send reset email: '+(err.message||String(err))}finally{link.removeAttribute('aria-disabled')}};
 $('loginForm').onsubmit=async e=>{e.preventDefault();const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){$('loginMessage').textContent=error.message;return}await init(data.user)};
-async function init(user){try{state.user=user;const {data,error}=await sb.from('profiles').select('*').eq('id',user.id).single();if(error)throw new Error('Loading your profile failed: '+error.message);state.profile=data;$('zionFrom').value=localDate(new Date());$('zionTo').value=addDays(localDate(new Date()),30);renderAccount();$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('userArea').classList.remove('hidden');$('logoutBtn').classList.remove('hidden');$('currentUser').textContent=data.display_name||user.email||'User';applyRoleAccess();try{await load()}catch(e){showAppError(e)}try{await admin()}catch(e){showAppError(new Error('Admin panel failed to load: '+(e.message||e)))}}catch(e){$('loginMessage').textContent=e.message||String(e);$('loginView').classList.remove('hidden');console.error(e)}}
+async function init(user){try{state.user=user;const {data,error}=await sb.from('profiles').select('*').eq('id',user.id).single();if(error)throw new Error('Loading your profile failed: '+error.message);state.profile=data;$('zionFrom').value=localDate(new Date());$('zionTo').value=addDays(localDate(new Date()),30);renderAccount();$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('userArea').classList.remove('hidden');$('logoutBtn').classList.remove('hidden');$('currentUser').textContent=data.display_name||user.email||'User';applyRoleAccess();try{await initZionSubmitForm()}catch(e){$('zionSubmitMessage').textContent='Could not initialise Zion room list: '+(e.message||e)}try{await load()}catch(e){showAppError(e)}try{await admin()}catch(e){showAppError(new Error('Admin panel failed to load: '+(e.message||e)))}}catch(e){$('loginMessage').textContent=e.message||String(e);$('loginView').classList.remove('hidden');console.error(e)}}
 function showAppError(e){const msg=e?.message||String(e);console.error('Faith BP Church app:',e);const el=$('appStatus');if(el){el.textContent='The app could not load all data: '+msg;el.classList.remove('hidden')}toast('App error: '+msg)}
 $('logoutBtn').onclick=async()=>{await sb.auth.signOut();location.reload()};
 $('bookingForm').onsubmit=submit;$('dialogCancel').onclick=()=>$('bookingDialog').close();$('refreshBtn').onclick=load;$('roomDate').onchange=e=>{state.date=e.target.value;state.roomWeek=e.target.value;renderRoom()};$('roomSelect').onchange=e=>{state.roomName=e.target.value;state.selection=null;state.roomSelections={};renderRoom()};$('dashboardRoom').onchange=renderDashboard;$('zionRefresh').onclick=loadZionBookings;
 async function initZionSubmitForm(){
  const sel=$('zionSubmitRoom'); if(!sel)return;
- const {data,error}=await sb.from('resources').select('id,name,chms_room_id').eq('type','chms').eq('active',true).order('name');
- if(error){$('zionSubmitMessage').textContent='Could not load Zion rooms: '+error.message;return}
- sel.innerHTML=(data||[]).map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
+ sel.innerHTML='<option value="">Loading Zion rooms…</option>';
+ const {data,error}=await sb.from('resources')
+  .select('id,name,chms_room_id')
+  .eq('type','chms').eq('active',true).not('chms_room_id','is',null)
+  .order('name');
+ if(error){
+  sel.innerHTML='<option value="">Unable to load rooms</option>';
+  $('zionSubmitMessage').textContent='Could not load Zion rooms. '+error.message;
+  return;
+ }
+ if(!data?.length){
+  sel.innerHTML='<option value="">No active Zion rooms found</option>';
+  $('zionSubmitMessage').textContent='No active Zion rooms were returned. Check that the 19-room resource migration was applied and that authenticated users can read active resources.';
+  return;
+ }
+ sel.innerHTML='<option value="">Select a room…</option>'+data.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
  $('zionSubmitDate').min=localDate(new Date());
+ const slotOptions=['<option value="">Select time…</option>'];
+ for(let minutes=0;minutes<24*60;minutes+=30){
+  const hh=String(Math.floor(minutes/60)).padStart(2,'0'),mm=String(minutes%60).padStart(2,'0');
+  const h=Number(hh)%12||12,ampm=Number(hh)>=12?'PM':'AM';
+  slotOptions.push(`<option value="${hh}:${mm}">${h}:${mm} ${ampm}</option>`);
+ }
+ $('zionSubmitStart').innerHTML=slotOptions.join('');
+ $('zionSubmitEnd').innerHTML=slotOptions.join('');
+ $('zionSubmitMessage').textContent='';
 }
 $('zionSubmitForm').onsubmit=async e=>{
  e.preventDefault();
@@ -131,7 +153,7 @@ $('zionSubmitForm').onsubmit=async e=>{
  }catch(err){msg.textContent='Submission failed: '+(err.message||String(err));}
  finally{btn.disabled=false;}
 };
-initZionSubmitForm();$('zionRoomFilter').onchange=loadZionBookings;$('zionFrom').onchange=loadZionBookings;$('zionTo').onchange=loadZionBookings;$('zionStatus').onchange=loadZionBookings;
+$('zionRoomFilter').onchange=loadZionBookings;$('zionFrom').onchange=loadZionBookings;$('zionTo').onchange=loadZionBookings;$('zionStatus').onchange=loadZionBookings;
 $('notifyAllAdmins').onchange=async e=>{const {error}=await sb.from('notification_settings').update({notify_all_admins:e.target.checked,updated_at:new Date().toISOString()}).eq('id',true);if(error){toast(error.message);e.target.checked=!e.target.checked}else toast('Notification setting saved.')};
 $('addRecipient').onclick=async()=>{const email=$('recipientEmail').value.trim().toLowerCase(),label=$('recipientLabel').value.trim()||null;if(!email.includes('@')){toast('Enter a valid email address.');return}const {error}=await sb.from('notification_recipients').insert({email,label,created_by:state.user.id});if(error)toast(error.message);else{$('recipientEmail').value='';$('recipientLabel').value='';toast('Recipient added.');await loadRecipients()}};
 $('syncNowBtn').onclick=async()=>{if(state.syncing)return;state.syncing=true;const btn=$('syncNowBtn');btn.disabled=true;btn.textContent='Syncing…';toast('CHMS sync started…');try{const {data,error}=await sb.functions.invoke('chms-sync',{body:{manual:true}});if(error)throw error;toast(`CHMS sync successful — ${data.summary?.found??0} booking(s) found.`);await load();await admin()}catch(error){toast(`CHMS sync failed: ${error.message||error}`);await admin()}finally{state.syncing=false;btn.disabled=false;btn.textContent='Sync CHMS now'}};
