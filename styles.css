@@ -60,3 +60,15 @@
 .zion-submit-card .zion-room-field{display:flex;align-items:center;gap:12px;white-space:nowrap}
 .zion-submit-card .zion-room-field select{flex:1;min-width:0;margin-top:0}
 @media(max-width:600px){.zion-submit-card .form-grid{grid-template-columns:1fr}.zion-submit-card .form-grid .full{grid-column:auto}}
+
+/* Zion booking form: clearer vertical rhythm and consistent native select sizing */
+.zion-submit-card>h2{margin:0 0 14px}
+.zion-submit-card>p{margin:0 0 22px}
+.zion-submit-card .form-grid{margin-top:24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;row-gap:14px}
+.zion-submit-card .form-grid label{display:block;margin:8px 0;font-weight:600}
+.zion-submit-card .form-grid input,
+.zion-submit-card .form-grid select{display:block;width:100%;min-height:44px;padding:10px 12px;border:1px solid #bbb;border-radius:8px;margin-top:7px;font:inherit;background:#fff;color:#18202a}
+.zion-submit-card .form-grid .full{grid-column:1/-1}
+.zion-submit-card .zion-room-field{display:flex!important;align-items:center;gap:14px;white-space:nowrap}
+.zion-submit-card .zion-room-field select{flex:1;min-width:0;margin-top:0}
+@media(max-width:600px){.zion-submit-card .form-grid{grid-template-columns:1fr}.zion-submit-card .form-grid .full{grid-column:auto}}
