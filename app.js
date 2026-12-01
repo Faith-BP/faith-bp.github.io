@@ -104,7 +104,34 @@ $('loginForm').onsubmit=async e=>{e.preventDefault();const {data,error}=await sb
 async function init(user){try{state.user=user;const {data,error}=await sb.from('profiles').select('*').eq('id',user.id).single();if(error)throw new Error('Loading your profile failed: '+error.message);state.profile=data;$('zionFrom').value=localDate(new Date());$('zionTo').value=addDays(localDate(new Date()),30);renderAccount();$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('userArea').classList.remove('hidden');$('logoutBtn').classList.remove('hidden');$('currentUser').textContent=data.display_name||user.email||'User';applyRoleAccess();try{await load()}catch(e){showAppError(e)}try{await admin()}catch(e){showAppError(new Error('Admin panel failed to load: '+(e.message||e)))}}catch(e){$('loginMessage').textContent=e.message||String(e);$('loginView').classList.remove('hidden');console.error(e)}}
 function showAppError(e){const msg=e?.message||String(e);console.error('Faith BP Church app:',e);const el=$('appStatus');if(el){el.textContent='The app could not load all data: '+msg;el.classList.remove('hidden')}toast('App error: '+msg)}
 $('logoutBtn').onclick=async()=>{await sb.auth.signOut();location.reload()};
-$('bookingForm').onsubmit=submit;$('dialogCancel').onclick=()=>$('bookingDialog').close();$('refreshBtn').onclick=load;$('roomDate').onchange=e=>{state.date=e.target.value;state.roomWeek=e.target.value;renderRoom()};$('roomSelect').onchange=e=>{state.roomName=e.target.value;state.selection=null;state.roomSelections={};renderRoom()};$('dashboardRoom').onchange=renderDashboard;$('zionRefresh').onclick=loadZionBookings;$('zionRoomFilter').onchange=loadZionBookings;$('zionFrom').onchange=loadZionBookings;$('zionTo').onchange=loadZionBookings;$('zionStatus').onchange=loadZionBookings;
+$('bookingForm').onsubmit=submit;$('dialogCancel').onclick=()=>$('bookingDialog').close();$('refreshBtn').onclick=load;$('roomDate').onchange=e=>{state.date=e.target.value;state.roomWeek=e.target.value;renderRoom()};$('roomSelect').onchange=e=>{state.roomName=e.target.value;state.selection=null;state.roomSelections={};renderRoom()};$('dashboardRoom').onchange=renderDashboard;$('zionRefresh').onclick=loadZionBookings;
+async function initZionSubmitForm(){
+ const sel=$('zionSubmitRoom'); if(!sel)return;
+ const {data,error}=await sb.from('resources').select('id,name,chms_room_id').eq('type','chms').eq('active',true).order('name');
+ if(error){$('zionSubmitMessage').textContent='Could not load Zion rooms: '+error.message;return}
+ sel.innerHTML=(data||[]).map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
+ $('zionSubmitDate').min=localDate(new Date());
+}
+$('zionSubmitForm').onsubmit=async e=>{
+ e.preventDefault();
+ const btn=$('zionSubmitButton'),msg=$('zionSubmitMessage');btn.disabled=true;msg.textContent='Submitting to Zion…';
+ const payload={
+  resource_id:$('zionSubmitRoom').value,booking_date:$('zionSubmitDate').value,
+  start_time:$('zionSubmitStart').value,end_time:$('zionSubmitEnd').value,
+  purpose:$('zionSubmitPurpose').value.trim(),feedback:$('zionSubmitFeedback').value.trim(),
+  remarks:$('zionSubmitRemarks').value.trim(),client_request_id:crypto.randomUUID()
+ };
+ try{
+  const {data,error}=await sb.functions.invoke('zion-booking-submit',{body:payload});
+  if(error)throw error;
+  if(!data?.ok)throw new Error(data?.error||'Zion submission failed.');
+  msg.textContent='Submitted to Zion. Awaiting approval.';
+  toast('Booking submitted to Zion; approval is pending.');
+  $('zionSubmitForm').reset();await loadZionBookings();
+ }catch(err){msg.textContent='Submission failed: '+(err.message||String(err));}
+ finally{btn.disabled=false;}
+};
+initZionSubmitForm();$('zionRoomFilter').onchange=loadZionBookings;$('zionFrom').onchange=loadZionBookings;$('zionTo').onchange=loadZionBookings;$('zionStatus').onchange=loadZionBookings;
 $('notifyAllAdmins').onchange=async e=>{const {error}=await sb.from('notification_settings').update({notify_all_admins:e.target.checked,updated_at:new Date().toISOString()}).eq('id',true);if(error){toast(error.message);e.target.checked=!e.target.checked}else toast('Notification setting saved.')};
 $('addRecipient').onclick=async()=>{const email=$('recipientEmail').value.trim().toLowerCase(),label=$('recipientLabel').value.trim()||null;if(!email.includes('@')){toast('Enter a valid email address.');return}const {error}=await sb.from('notification_recipients').insert({email,label,created_by:state.user.id});if(error)toast(error.message);else{$('recipientEmail').value='';$('recipientLabel').value='';toast('Recipient added.');await loadRecipients()}};
 $('syncNowBtn').onclick=async()=>{if(state.syncing)return;state.syncing=true;const btn=$('syncNowBtn');btn.disabled=true;btn.textContent='Syncing…';toast('CHMS sync started…');try{const {data,error}=await sb.functions.invoke('chms-sync',{body:{manual:true}});if(error)throw error;toast(`CHMS sync successful — ${data.summary?.found??0} booking(s) found.`);await load();await admin()}catch(error){toast(`CHMS sync failed: ${error.message||error}`);await admin()}finally{state.syncing=false;btn.disabled=false;btn.textContent='Sync CHMS now'}};
