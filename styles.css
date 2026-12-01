@@ -48,3 +48,5 @@
 
 /* Login password reset link */
 #loginResetLink{display:inline-block;margin-top:2px;font-weight:600;color:#245a9b}#loginResetLink[aria-disabled="true"]{opacity:.6;pointer-events:none}
+
+.zion-filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;align-items:end;margin:12px 0}.zion-filters label{margin:0}.zion-filters select{display:block;width:100%;padding:10px;border:1px solid #bbb;border-radius:8px;margin-top:6px;font:inherit;background:#fff}.zion-booking h2{margin:0 0 6px;font-size:18px}.zion-cancelled{background:#fce8e8;color:#8b2525}@media(max-width:700px){.zion-filters{grid-template-columns:1fr 1fr}}

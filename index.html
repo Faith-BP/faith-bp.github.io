@@ -18,6 +18,7 @@
 <button class="tab active" data-tab="dashboard">📊 Dashboard</button>
 <button class="tab" data-tab="organ">🎹 S1 Practice</button>
 <button class="tab" data-tab="rooms">🏠 Rooms</button>
+<button class="tab" data-tab="zion">🗓 Zion</button>
 <button class="tab" data-tab="mine">📅 My Bookings</button>
 <button class="tab" data-tab="account">👤 My Account</button>
 <button id="adminTab" class="tab hidden" data-tab="admin">⚙ Admin</button>
@@ -25,6 +26,11 @@
 <section id="dashboardView"><div class="section-head"><div><h1>Dashboard</h1><p id="dashboardDescription" class="muted">Monthly Overview of All Bookings</p></div><div class="dashboard-filter"><label>Filter By<select id="dashboardRoom"><option value="all">All rooms</option><option value="organ">S1 Practice</option></select></label></div></div><div class="booking-legend" aria-label="Booking type legend"><span class="legend-organ"><i aria-hidden="true"></i>S1 Practice</span><span class="legend-guest"><i aria-hidden="true"></i>Guest Room</span><span class="legend-resource"><i aria-hidden="true"></i>Resource Room</span></div><div id="dashboardCalendar" class="month-calendar"></div></section>
 <section id="organView" class="hidden"><div class="section-head"><div><h1>S1 Practice</h1><p class="muted">Sanctuary 1 · Practice room availability</p></div><button id="refreshBtn" class="secondary">Refresh</button></div><div id="organSessions"></div><div id="organSelection" class="selection hidden"></div></section>
 <section id="roomsView" class="hidden"><div class="section-head"><div><h1 id="roomTitle">Resource Room</h1><p id="roomSubtitle" class="muted"></p></div><label class="room-picker">Room<select id="roomSelect"></select></label></div><label>Date<input id="roomDate" type="date"></label><div id="roomCalendar" class="calendar-card"></div><div id="roomDay"></div><div id="roomSelection" class="selection hidden"></div></section>
+<section id="zionView" class="hidden">
+ <div class="section-head"><div><h1>Zion Room Bookings</h1><p class="muted">Live-synchronised view of bookings across all 19 Zion rooms. Changes and new bookings must currently be made in Zion CHMS.</p></div><button id="zionRefresh" class="secondary">Refresh</button></div>
+ <div class="zion-filters"><label>Room<select id="zionRoomFilter"><option value="all">All 19 rooms</option></select></label><label>From<input id="zionFrom" type="date"></label><label>To<input id="zionTo" type="date"></label><label>Status<select id="zionStatus"><option value="confirmed">Confirmed</option><option value="all">All statuses</option><option value="cancelled">Cancelled</option></select></label></div>
+ <div id="zionSyncInfo" class="muted"></div><div id="zionBookings"></div>
+</section>
 <section id="mineView" class="hidden"><h1>My Bookings</h1><div id="myBookings"></div></section>
 <section id="accountView" class="hidden">
  <h1>My Account</h1>
@@ -36,5 +42,5 @@
 </section></main>
 <div id="toast" class="toast hidden"></div>
 <dialog id="bookingDialog"><form method="dialog" id="bookingForm"><h2 id="dialogTitle"></h2><p id="dialogSlots" class="muted"></p><label id="purposeLabel">Purpose<input id="purposeInput" maxlength="200"></label><div class="dialog-actions"><button type="button" id="dialogCancel" class="secondary">Cancel</button><button>Confirm booking</button></div></form></dialog>
-<script src="app.js?v=20261027-login-reset-email-grouping-v2"></script>
+<script src="app.js?v=20261201-zion-readonly-v1"></script>
 </body></html>
