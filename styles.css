@@ -76,3 +76,17 @@
 /* Align Room and Date fields as matching stacked form controls */
 .zion-submit-card .zion-room-field{display:block!important;white-space:normal!important}
 .zion-submit-card .zion-room-field select{display:block;width:100%;min-height:44px;margin-top:7px;flex:none}
+
+/* Room label above the selector; match Date and Start time control widths. */
+.zion-submit-card .zion-room-field{
+  display:block!important;
+  white-space:normal!important;
+  margin:8px 0!important;
+}
+.zion-submit-card .zion-room-field select{
+  display:block!important;
+  width:100%!important;
+  min-height:44px;
+  margin-top:7px!important;
+  flex:none!important;
+}
