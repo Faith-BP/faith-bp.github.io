@@ -84,7 +84,49 @@ async function admin(){
  try { await loadRecipients(); } catch(err) { $('recipientList').textContent='Could not load notification recipients: '+(err.message||String(err)); }
  try { await loadUserManagement(); } catch(err) { $('userManagement').textContent='Could not load users: '+(err.message||String(err)); }
 }
+
+function renderMyZionRequests(requests, calendarRows){
+ const root=$('zionMyRequests'); if(!root)return;
+ if(!requests?.length){root.innerHTML='<div class="empty">You have not submitted any Zion bookings yet.</div>';return;}
+ const matches=(req)=>calendarRows.find(b=>
+  b.resource_id===req.resource_id && b.booking_date===req.booking_date &&
+  String(b.start_time).slice(0,5)===String(req.start_time).slice(0,5) &&
+  String(b.end_time).slice(0,5)===String(req.end_time).slice(0,5) &&
+  String(b.purpose||'').trim().toLowerCase()===String(req.purpose||'').trim().toLowerCase()
+ );
+ root.innerHTML=requests.map(req=>{
+  const found=matches(req);
+  const statusLabel=found?'Found in Zion calendar':req.status==='submission_failed'?'Submission failed':
+   req.status==='cancelled'?'Cancelled':req.status==='approved'?'Approved':
+   req.status==='rejected'?'Rejected':'Awaiting calendar verification';
+  const cls=found?'zion-verified':req.status==='submission_failed'?'zion-cancelled':'';
+  return `<article class="card zion-request"><div class="row"><div><h3>${esc(req.resources?.name||'Zion room')}</h3>
+   <div><b>${fmtDate(req.booking_date)}</b> · ${fmtTime(req.start_time)} – ${fmtTime(req.end_time)}</div>
+   <div class="muted">${esc(req.purpose||'')}</div>
+   <div class="muted small">Submitted ${req.submitted_at?new Date(req.submitted_at).toLocaleString('en-SG',{timeZone:'Asia/Singapore'}):'—'}</div>
+   ${found?'<div class="muted small">A matching booking is present in the latest calendar data.</div>':''}
+   </div><span class="badge ${cls}">${esc(statusLabel)}</span></div></article>`;
+ }).join('');
+}
+async function loadMyZionRequests(){
+ const root=$('zionMyRequests'); if(!root)return;
+ root.innerHTML='<p class="muted">Checking your submissions against the latest Zion calendar sync…</p>';
+ const {data:requests,error}=await sb.from('zion_booking_requests')
+  .select('*,resources(name)').order('created_at',{ascending:false}).limit(50);
+ if(error){root.innerHTML=`<div class="notice">Could not load your submissions: ${esc(error.message)}</div>`;return;}
+ const ids=[...new Set((requests||[]).map(r=>r.resource_id))];
+ let calendarRows=[];
+ if(ids.length){
+  const {data,error:calendarError}=await sb.from('zion_bookings').select('resource_id,booking_date,start_time,end_time,purpose,status')
+   .in('resource_id',ids).gte('booking_date',(requests||[]).reduce((a,r)=>r.booking_date<a?r.booking_date:a,'9999-12-31'))
+   .lte('booking_date',(requests||[]).reduce((a,r)=>r.booking_date>a?r.booking_date:a,'0000-01-01'));
+  if(calendarError){root.innerHTML=`<div class="notice">Your submissions loaded, but calendar verification failed: ${esc(calendarError.message)}</div>`;return;}
+  calendarRows=data||[];
+ }
+ renderMyZionRequests(requests||[],calendarRows);
+}
 async function loadZionBookings(){
+ await loadMyZionRequests();
  const from=$('zionFrom').value||localDate(new Date()),to=$('zionTo').value||addDays(from,30);
  let q=sb.from('zion_bookings').select('*,resources(name)').gte('booking_date',from).lte('booking_date',to).order('booking_date').order('start_time');
  const room=$('zionRoomFilter').value,status=$('zionStatus').value;
@@ -104,7 +146,7 @@ $('loginForm').onsubmit=async e=>{e.preventDefault();const {data,error}=await sb
 async function init(user){try{state.user=user;const {data,error}=await sb.from('profiles').select('*').eq('id',user.id).single();if(error)throw new Error('Loading your profile failed: '+error.message);state.profile=data;$('zionFrom').value=localDate(new Date());$('zionTo').value=addDays(localDate(new Date()),30);renderAccount();$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('userArea').classList.remove('hidden');$('logoutBtn').classList.remove('hidden');$('currentUser').textContent=data.display_name||user.email||'User';applyRoleAccess();try{await initZionSubmitForm()}catch(e){$('zionSubmitMessage').textContent='Could not initialise Zion room list: '+(e.message||e)}try{await load()}catch(e){showAppError(e)}try{await admin()}catch(e){showAppError(new Error('Admin panel failed to load: '+(e.message||e)))}}catch(e){$('loginMessage').textContent=e.message||String(e);$('loginView').classList.remove('hidden');console.error(e)}}
 function showAppError(e){const msg=e?.message||String(e);console.error('Faith BP Church app:',e);const el=$('appStatus');if(el){el.textContent='The app could not load all data: '+msg;el.classList.remove('hidden')}toast('App error: '+msg)}
 $('logoutBtn').onclick=async()=>{await sb.auth.signOut();location.reload()};
-$('bookingForm').onsubmit=submit;$('dialogCancel').onclick=()=>$('bookingDialog').close();$('refreshBtn').onclick=load;$('roomDate').onchange=e=>{state.date=e.target.value;state.roomWeek=e.target.value;renderRoom()};$('roomSelect').onchange=e=>{state.roomName=e.target.value;state.selection=null;state.roomSelections={};renderRoom()};$('dashboardRoom').onchange=renderDashboard;$('zionRefresh').onclick=loadZionBookings;
+$('bookingForm').onsubmit=submit;$('dialogCancel').onclick=()=>$('bookingDialog').close();$('refreshBtn').onclick=load;$('roomDate').onchange=e=>{state.date=e.target.value;state.roomWeek=e.target.value;renderRoom()};$('roomSelect').onchange=e=>{state.roomName=e.target.value;state.selection=null;state.roomSelections={};renderRoom()};$('dashboardRoom').onchange=renderDashboard;$('zionRefresh').onclick=loadZionBookings;$('zionRequestsRefresh').onclick=loadMyZionRequests;
 function populateZionEndTimes(){
  const startValue=$('zionSubmitStart')?.value||'';
  const end=$('zionSubmitEnd');

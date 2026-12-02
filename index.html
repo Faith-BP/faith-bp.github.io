@@ -42,6 +42,11 @@
     <div class="full"><button id="zionSubmitButton" type="submit">Submit booking to Zion</button><span id="zionSubmitMessage" class="muted"></span></div>
   </form>
 </div>
+<div class="card zion-my-submissions">
+ <div class="section-head"><div><h2>My Zion submissions</h2><p class="muted">Track whether each submitted request has appeared in the synchronised Zion calendar.</p></div><button id="zionRequestsRefresh" class="secondary" type="button">Refresh status</button></div>
+ <div id="zionMyRequests"><p class="muted">Loading your submissions…</p></div>
+ <p class="muted small">A calendar match confirms that the booking is visible in the Zion calendar. It does not by itself prove approval or rejection; check the Zion notification or CHMS record for the official decision.</p>
+</div>
 <div class="zion-filters"><label>Room<select id="zionRoomFilter"><option value="all">All 19 rooms</option></select></label><label>From<input id="zionFrom" type="date"></label><label>To<input id="zionTo" type="date"></label><label>Status<select id="zionStatus"><option value="confirmed">Confirmed</option><option value="all">All statuses</option><option value="cancelled">Cancelled</option></select></label></div>
  <div id="zionSyncInfo" class="muted"></div><div id="zionBookings"></div>
 </section>
