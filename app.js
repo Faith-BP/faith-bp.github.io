@@ -99,9 +99,9 @@ function renderMyZionRequests(requests, calendarRows){
  const active=requests.filter(req=>!failed.includes(req));
  const card=req=>{
   const found=matches(req);
-  const statusLabel=found?'Found in Zion calendar':req.status==='submission_failed'?'Submission failed':
-   req.status==='cancelled'?'Cancelled':req.status==='approved'?'Approved':
-   req.status==='rejected'?'Rejected':'Awaiting calendar verification';
+  const statusLabel=req.status==='approved'?'Approved':req.status==='rejected'?'Rejected':
+   req.status==='cancelled'?'Cancelled':req.status==='submission_failed'?'Submission failed':
+   found?'Found in Zion calendar':'Awaiting calendar verification';
   const cls=found?'zion-verified':req.status==='submission_failed'?'zion-cancelled':'';
   return `<article class="card zion-request"><div class="row"><div><h3>${esc(req.resources?.name||'Zion room')}</h3>
    <div><b>${fmtDate(req.booking_date)}</b> · ${fmtTime(req.start_time)} – ${fmtTime(req.end_time)}</div>
