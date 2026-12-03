@@ -85,6 +85,7 @@ async function admin(){
  try { await loadUserManagement(); } catch(err) { $('userManagement').textContent='Could not load users: '+(err.message||String(err)); }
 }
 
+let showFailedZionRequests = false;
 function renderMyZionRequests(requests, calendarRows){
  const root=$('zionMyRequests'); if(!root)return;
  if(!requests?.length){root.innerHTML='<div class="empty">You have not submitted any Zion bookings yet.</div>';return;}
@@ -94,7 +95,9 @@ function renderMyZionRequests(requests, calendarRows){
   String(b.end_time).slice(0,5)===String(req.end_time).slice(0,5) &&
   String(b.purpose||'').trim().toLowerCase()===String(req.purpose||'').trim().toLowerCase()
  );
- root.innerHTML=requests.map(req=>{
+ const failed=requests.filter(req=>req.status==='submission_failed'&&!matches(req));
+ const active=requests.filter(req=>!failed.includes(req));
+ const card=req=>{
   const found=matches(req);
   const statusLabel=found?'Found in Zion calendar':req.status==='submission_failed'?'Submission failed':
    req.status==='cancelled'?'Cancelled':req.status==='approved'?'Approved':
@@ -105,8 +108,13 @@ function renderMyZionRequests(requests, calendarRows){
    <div class="muted">${esc(req.purpose||'')}</div>
    <div class="muted small">Submitted ${req.submitted_at?new Date(req.submitted_at).toLocaleString('en-SG',{timeZone:'Asia/Singapore'}):'—'}</div>
    ${found?'<div class="muted small">A matching booking is present in the latest calendar data.</div>':''}
+   ${req.status==='submission_failed'&&req.last_error?`<details class="zion-failure-detail"><summary>View failure reason</summary><p>${esc(req.last_error)}</p></details>`:''}
    </div><span class="badge ${cls}">${esc(statusLabel)}</span></div></article>`;
- }).join('');
+ };
+ root.innerHTML=(active.length?active.map(card).join(''):'<div class="empty">No active or verified submissions.</div>')+
+  (failed.length?`<div class="zion-failed-toggle"><button id="toggleFailedZion" class="secondary" type="button" aria-expanded="${showFailedZionRequests}">${showFailedZionRequests?'Hide':'Show'} failed submissions (${failed.length})</button></div>${showFailedZionRequests?`<div class="zion-failed-list">${failed.map(card).join('')}</div>`:''}`:'');
+ const toggle=$('toggleFailedZion');
+ if(toggle)toggle.onclick=()=>{showFailedZionRequests=!showFailedZionRequests;renderMyZionRequests(requests,calendarRows);};
 }
 async function loadMyZionRequests(){
  const root=$('zionMyRequests'); if(!root)return;

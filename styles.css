@@ -90,3 +90,11 @@
   margin-top:7px!important;
   flex:none!important;
 }
+
+
+/* My Zion submissions: failed attempts are available on demand, not in the default list. */
+.zion-failed-toggle{display:flex;justify-content:flex-start;margin:14px 0 4px}
+.zion-failed-list{display:grid;gap:14px;margin-top:12px}
+.zion-failure-detail{margin-top:10px;font-size:.92em}
+.zion-failure-detail summary{cursor:pointer;color:var(--muted,#64748b)}
+.zion-failure-detail p{margin:8px 0 0;overflow-wrap:anywhere}
