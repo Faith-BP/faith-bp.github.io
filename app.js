@@ -110,12 +110,31 @@ function renderMyZionRequests(requests, calendarRows){
    <div class="muted small">Submitted ${req.submitted_at?new Date(req.submitted_at).toLocaleString('en-SG',{timeZone:'Asia/Singapore'}):'—'}</div>
    ${found?'<div class="muted small">A matching booking is present in the latest calendar data.</div>':''}
    ${req.status==='submission_failed'&&req.last_error?`<details class="zion-failure-detail"><summary>View failure reason</summary><p>${esc(req.last_error)}</p></details>`:''}
+   ${state.profile?.role==='admin'&&['submitted','approved'].includes(req.status)?`<details class="zion-admin-cancel"><summary>Cancel this booking</summary><form class="zion-cancel-form" data-request-id="${esc(req.id)}"><label>Reason for cancellation (required, max 255 characters)<textarea name="reason" maxlength="255" required placeholder="e.g. Booking no longer required"></textarea></label><button class="danger" type="submit">Cancel / verify in Zion</button><span class="muted small zion-cancel-result"></span></form></details>`:''}
+   ${req.status==='cancelled'?`<div class="muted small">Cancelled ${req.cancelled_at?new Date(req.cancelled_at).toLocaleString('en-SG',{timeZone:'Asia/Singapore'}):''}${req.cancellation_source?` · ${esc(req.cancellation_source==='faith_bp_admin'?'By Faith BP administrator':'Cancelled in Zion')}`:''}</div>${req.cancellation_reason?`<div class="muted small">Reason: ${esc(req.cancellation_reason)}</div>`:''}`:''}
+   ${req.cancellation_error?`<div class="notice small">Cancellation needs attention: ${esc(req.cancellation_error)}</div>`:''}
    </div><span class="badge ${cls}">${esc(statusLabel)}</span></div></article>`;
  };
  root.innerHTML=(active.length?active.map(card).join(''):'<div class="empty">No active or verified submissions.</div>')+
   (failed.length?`<div class="zion-failed-toggle"><button id="toggleFailedZion" class="secondary" type="button" aria-expanded="${showFailedZionRequests}">${showFailedZionRequests?'Hide':'Show'} failed submissions (${failed.length})</button></div>${showFailedZionRequests?`<div class="zion-failed-list">${failed.map(card).join('')}</div>`:''}`:'');
  const toggle=$('toggleFailedZion');
  if(toggle)toggle.onclick=()=>{showFailedZionRequests=!showFailedZionRequests;renderMyZionRequests(requests,calendarRows);};
+ root.querySelectorAll('.zion-cancel-form').forEach(form=>form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const reason=form.querySelector('[name="reason"]').value.trim();
+  const result=form.querySelector('.zion-cancel-result');
+  const button=form.querySelector('button[type="submit"]');
+  if(!reason||reason.length>255){result.textContent='Please enter a reason of 1–255 characters.';return;}
+  if(!confirm('Check or cancel this individual Zion booking in Zion? If it is already cancelled there, Faith BP will record that. Other dates in the same weekly batch will not be affected.'))return;
+  button.disabled=true;result.textContent='Submitting cancellation to Zion…';
+  try{
+   const {data,error}=await sb.functions.invoke('zion-booking-cancel',{body:{request_id:form.dataset.requestId,reason}});
+   if(error)throw error;
+   if(!data?.ok)throw new Error(data?.error||'Zion cancellation could not be verified.');
+   toast('Booking cancelled successfully in Zion.');
+   await loadMyZionRequests();
+  }catch(err){result.textContent=err.message||String(err);button.disabled=false;}
+ }));
 }
 async function loadMyZionRequests(){
  const root=$('zionMyRequests'); if(!root)return;

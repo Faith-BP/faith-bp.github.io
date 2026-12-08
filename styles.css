@@ -109,3 +109,13 @@
 .zion-weekly-preview ul{margin:8px 0;padding-left:22px}
 .zion-weekly-preview li{margin:4px 0}
 @media(max-width:600px){.zion-weekly-card .form-grid{grid-template-columns:1fr}.zion-weekly-card .form-grid .full{grid-column:auto}}
+
+
+/* Administrator-only individual Zion cancellation controls */
+.zion-admin-cancel{margin-top:14px;padding-top:8px;border-top:1px solid var(--border,#e5e7eb)}
+.zion-admin-cancel summary{cursor:pointer;color:var(--danger,#b42318);font-weight:600}
+.zion-cancel-form{display:grid;gap:10px;margin-top:12px;max-width:560px}
+.zion-cancel-form label{display:grid;gap:6px;font-size:.92rem;font-weight:600}
+.zion-cancel-form textarea{width:100%;min-height:76px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;resize:vertical}
+.zion-cancel-form button.danger{justify-self:start;background:#b42318;color:white;border:0;border-radius:8px;padding:10px 14px;cursor:pointer}
+.zion-cancel-form button:disabled{opacity:.6;cursor:wait}
