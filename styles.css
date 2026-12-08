@@ -119,3 +119,12 @@
 .zion-cancel-form textarea{width:100%;min-height:76px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;resize:vertical}
 .zion-cancel-form button.danger{justify-self:start;background:#b42318;color:white;border:0;border-radius:8px;padding:10px 14px;cursor:pointer}
 .zion-cancel-form button:disabled{opacity:.6;cursor:wait}
+
+
+/* Zion room availability checks */
+.zion-availability-result{margin-top:10px}
+.zion-availability-result ul,.zion-weekly-preview ul{padding-left:22px}
+.zion-availability-result li,.zion-weekly-preview li{margin:6px 0}
+.zion-availability-ok{color:#16734a;font-weight:600}
+.zion-availability-conflict{color:#b42318;font-weight:600}
+.zion-availability-note{font-size:.9rem;color:var(--muted,#64748b)}

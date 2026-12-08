@@ -255,17 +255,48 @@ function buildZionWeeklyDates(){
  if(!dates.length)throw new Error('No occurrence of the selected weekday falls within this date range.');
  return dates;
 }
-function renderZionWeeklyPreview(){
+let zionWeeklyAvailability=null;
+let zionWeeklyCheckBusy=false;
+function timeRangeLabel(start,end){return `${fmtTime(start)}–${fmtTime(end)}`;}
+async function requestZionAvailability(resourceId,items){
+ const {data,error}=await sb.functions.invoke('zion-booking-availability',{body:{resource_id:resourceId,items}});
+ if(error)throw error;
+ if(!data?.ok)throw new Error(data?.error||'Could not check room availability.');
+ return data;
+}
+function syncFreshnessLabel(data){
+ if(data.sync_error)return `Latest calendar sync reported an issue: ${data.sync_error}`;
+ if(!data.last_sync_at)return 'No successful calendar sync timestamp is available.';
+ return `Based on calendar data last synchronised ${new Date(data.last_sync_at).toLocaleString('en-SG',{timeZone:'Asia/Singapore'})}.`;
+}
+async function renderZionWeeklyPreview(){
  const preview=$('zionWeeklyPreviewList'),submit=$('zionWeeklySubmit');
+ if(zionWeeklyCheckBusy)return;
  try{
   zionWeeklyPreviewDates=buildZionWeeklyDates();
-  const roomName=$('zionWeeklyRoom').selectedOptions[0]?.textContent||'Selected room';
-  const timeLabel=`${$('zionWeeklyStart').selectedOptions[0]?.textContent||''} – ${$('zionWeeklyEnd').selectedOptions[0]?.textContent||''}`;
-  preview.innerHTML=`<p><b>${zionWeeklyPreviewDates.length} booking(s) will be created</b> for ${esc(roomName)}, ${esc(timeLabel)}.</p><p>Purpose: ${esc($('zionWeeklyPurpose').value.trim())}</p><ul>${zionWeeklyPreviewDates.map(d=>`<li>${fmtDate(d)}</li>`).join('')}</ul><p>Each date will be submitted as a separate booking request, one at a time.</p>`;
-  submit.disabled=false;
+  const resourceId=$('zionWeeklyRoom').value,start=$('zionWeeklyStart').value,end=$('zionWeeklyEnd').value;
+  if(!resourceId||!start||!end)throw new Error('Select a room and a valid start and end time before checking availability.');
+  zionWeeklyCheckBusy=true;submit.disabled=true;
+  preview.textContent='Checking the latest synchronised calendar and other Faith BP requests…';
+  const result=await requestZionAvailability(resourceId,zionWeeklyPreviewDates.map(date=>({date,start_time:start,end_time:end})));
+  zionWeeklyAvailability=result;
+  const available=result.results.filter(r=>r.available);
+  const blocked=result.results.filter(r=>!r.available);
+  const roomName=$('zionWeeklyRoom').selectedOptions[0]?.textContent||result.resource_name||'Selected room';
+  const timeLabel=timeRangeLabel(start,end);
+  preview.innerHTML=`<p><b>${zionWeeklyPreviewDates.length} weekly occurrence(s)</b> for ${esc(roomName)}, ${esc(timeLabel)}.</p>
+   <p>Purpose: ${esc($('zionWeeklyPurpose').value.trim())}</p>
+   <ul>${result.results.map(r=>{
+    if(r.available)return `<li><span class="zion-availability-ok">Available</span> — ${fmtDate(r.date)}</li>`;
+    const details=r.conflicts.map(c=>`${fmtTime(c.start_time)}–${fmtTime(c.end_time)}${c.purpose?` · ${esc(c.purpose)}`:''} (${c.source==='zion_calendar'?'Zion calendar':'Faith BP request'})`).join('; ');
+    return `<li><span class="zion-availability-conflict">Conflict</span> — ${fmtDate(r.date)}: ${details}</li>`;
+   }).join('')}</ul>
+   <p>${available.length} available · ${blocked.length} conflicting. ${blocked.length?'Conflicting dates will be skipped; the available dates can still be submitted.':'All dates are currently clear.'}</p>
+   <p class="zion-availability-note">${esc(syncFreshnessLabel(result))} Availability can change before Zion processes a submission.</p>`;
+  submit.disabled=available.length===0;
  }catch(err){
-  zionWeeklyPreviewDates=[];preview.textContent=err.message;submit.disabled=true;
- }
+  zionWeeklyAvailability=null;zionWeeklyPreviewDates=[];preview.textContent=err.message||String(err);submit.disabled=true;
+ }finally{zionWeeklyCheckBusy=false;}
 }
 function initZionWeeklyForm(){
  const room=$('zionWeeklyRoom'),single=$('zionSubmitRoom');
@@ -279,12 +310,42 @@ function initZionWeeklyForm(){
  $('zionWeeklyStart').addEventListener('change',()=>{populateWeeklyEndTimes();zionWeeklyPreviewDates=[];$('zionWeeklySubmit').disabled=true;});
  $('zionWeeklyPreview').onclick=renderZionWeeklyPreview;
  ['zionWeeklyRoom','zionWeeklyDay','zionWeeklyFrom','zionWeeklyTo','zionWeeklyStart','zionWeeklyEnd','zionWeeklyPurpose','zionWeeklyFeedback','zionWeeklyRemarks'].forEach(id=>{
-  const invalidate=()=>{zionWeeklyPreviewDates=[];$('zionWeeklySubmit').disabled=true;$('zionWeeklyPreviewList').textContent='Please preview the dates again after changing the booking details.';};
+  const invalidate=()=>{zionWeeklyPreviewDates=[];zionWeeklyAvailability=null;$('zionWeeklySubmit').disabled=true;$('zionWeeklyPreviewList').textContent='Please preview the dates again after changing the booking details.';};
   $(id).addEventListener('change',invalidate);
   if(['zionWeeklyPurpose','zionWeeklyFeedback','zionWeeklyRemarks'].includes(id))$(id).addEventListener('input',invalidate);
  });
 }
 
+
+let zionSingleAvailability=null;
+function singleAvailabilityPayload(){
+ return {
+  resource_id:$('zionSubmitRoom').value,
+  items:[{date:$('zionSubmitDate').value,start_time:$('zionSubmitStart').value,end_time:$('zionSubmitEnd').value}]
+ };
+}
+function renderSingleAvailability(result){
+ const root=$('zionSubmitAvailability'),row=result.results?.[0];
+ if(!row){root.textContent='No availability result was returned.';return;}
+ if(row.available){
+  root.innerHTML=`<p class="zion-availability-ok">No overlapping bookings were found for this room and time.</p><p class="zion-availability-note">${esc(syncFreshnessLabel(result))} Zion may still reject a booking if availability changes before submission.</p>`;
+ }else{
+  root.innerHTML=`<p class="zion-availability-conflict">This time overlaps with an existing booking or pending Faith BP request:</p><ul>${row.conflicts.map(c=>`<li>${fmtTime(c.start_time)}–${fmtTime(c.end_time)}${c.purpose?` · ${esc(c.purpose)}`:''} (${c.source==='zion_calendar'?'Zion calendar':'Faith BP request'})</li>`).join('')}</ul><p class="zion-availability-note">${esc(syncFreshnessLabel(result))}</p>`;
+ }
+}
+async function checkSingleAvailability(showToast=false){
+ const resourceId=$('zionSubmitRoom').value,date=$('zionSubmitDate').value,start=$('zionSubmitStart').value,end=$('zionSubmitEnd').value;
+ if(!resourceId||!date||!start||!end)throw new Error('Select a room, date, start time and end time first.');
+ const button=$('zionSubmitCheck');button.disabled=true;
+ $('zionSubmitAvailability').textContent='Checking availability…';
+ try{
+  const result=await requestZionAvailability(resourceId,[{date,start_time:start,end_time:end}]);
+  zionSingleAvailability=result;renderSingleAvailability(result);
+  if(showToast)toast(result.results[0].available?'No overlapping booking found.':'A booking conflict was found.');
+  return result;
+ }catch(err){zionSingleAvailability=null;$('zionSubmitAvailability').textContent=err.message||String(err);throw err;}
+ finally{button.disabled=false;}
+}
 $('zionWeeklyForm').onsubmit=async e=>{
  e.preventDefault();
  const btn=$('zionWeeklySubmit'),msg=$('zionWeeklyMessage'),form=$('zionWeeklyForm');
@@ -300,20 +361,27 @@ $('zionWeeklyForm').onsubmit=async e=>{
   feedback:$('zionWeeklyFeedback').value.trim(),remarks:$('zionWeeklyRemarks').value.trim()};
  btn.disabled=true;
  form.querySelectorAll('input,select,button').forEach(el=>{if(el!==btn)el.disabled=true;});
- msg.textContent='Checking for duplicate requests…';
+ msg.textContent='Rechecking availability before submission…';
  try{
+  const freshAvailability=await requestZionAvailability(resourceId,zionWeeklyPreviewDates.map(date=>({date,start_time:start,end_time:end})));
+  zionWeeklyAvailability=freshAvailability;
+  const availableDates=freshAvailability.results.filter(r=>r.available).map(r=>r.date);
+  const conflictDates=freshAvailability.results.filter(r=>!r.available);
+  if(!availableDates.length)throw new Error('None of the selected dates are currently available. No bookings were submitted.');
+  msg.textContent=`${availableDates.length} available; ${conflictDates.length} conflicting date(s) will be skipped. Checking for duplicate requests…`;
   const {data:existing,error:existingErr}=await sb.from('zion_booking_requests')
    .select('booking_date,status').eq('resource_id',resourceId).eq('start_time',start).eq('end_time',end)
-   .eq('purpose',purpose).in('booking_date',zionWeeklyPreviewDates);
+   .eq('purpose',purpose).in('status',['submitting','submitted','approved','submission_failed'])
+   .in('booking_date',availableDates);
   if(existingErr)throw existingErr;
   if(existing?.length){
    const already=existing.map(r=>`${fmtDate(r.booking_date)} (${r.status})`).join(', ');
    throw new Error(`Some dates already have a Faith BP request: ${already}. Review My Zion submissions before creating another batch.`);
   }
-  const batchId=crypto.randomUUID(),results=[];
-  for(let index=0;index<zionWeeklyPreviewDates.length;index++){
-   const date=zionWeeklyPreviewDates[index];
-   msg.textContent=`Submitting booking ${index+1} of ${zionWeeklyPreviewDates.length}…`;
+  const batchId=crypto.randomUUID(),results=conflictDates.map(r=>({date:r.date,ok:false,skipped:true,message:'Skipped because an overlapping booking was found.'}));
+  for(let index=0;index<availableDates.length;index++){
+   const date=availableDates[index];
+   msg.textContent=`Submitting available booking ${index+1} of ${availableDates.length}…`;
    try{
     const {data,error}=await sb.functions.invoke('zion-booking-submit',{body:{
      ...details,booking_date:date,client_request_id:crypto.randomUUID(),batch_id:batchId
@@ -322,11 +390,11 @@ $('zionWeeklyForm').onsubmit=async e=>{
     if(!data?.ok)throw new Error(data?.error||'Zion submission failed.');
     results.push({date,ok:true,message:'Submitted; awaiting approval'});
    }catch(err){results.push({date,ok:false,message:err.message||String(err)});}
-   $('zionWeeklyPreviewList').innerHTML=`<p><b>Submission progress: ${index+1}/${zionWeeklyPreviewDates.length}</b></p><ul>${results.map(r=>`<li>${fmtDate(r.date)} — ${r.ok?'Submitted':`Failed: ${esc(r.message)}`}</li>`).join('')}</ul>`;
+   $('zionWeeklyPreviewList').innerHTML=`<p><b>Submission progress: ${index+1}/${availableDates.length}</b></p><ul>${results.map(r=>`<li>${fmtDate(r.date)} — ${r.ok?'Submitted':r.skipped?`Skipped: ${esc(r.message)}`:`Failed: ${esc(r.message)}`}</li>`).join('')}</ul>`;
   }
-  const okCount=results.filter(r=>r.ok).length,failCount=results.length-okCount;
-  msg.textContent=`Batch complete: ${okCount} submitted, ${failCount} failed. Each date has its own booking record.`;
-  toast(`Weekly batch complete: ${okCount} submitted, ${failCount} failed.`);
+  const okCount=results.filter(r=>r.ok).length,skippedCount=results.filter(r=>r.skipped).length,failCount=results.filter(r=>!r.ok&&!r.skipped).length;
+  msg.textContent=`Batch complete: ${okCount} submitted, ${skippedCount} skipped for conflicts, ${failCount} failed. Each submitted date has its own booking record.`;
+  toast(`Weekly batch: ${okCount} submitted, ${skippedCount} skipped, ${failCount} failed.`);
   await loadZionBookings();
  }catch(err){msg.textContent=err.message||String(err);}
  finally{
@@ -334,6 +402,13 @@ $('zionWeeklyForm').onsubmit=async e=>{
   btn.disabled=true; // require a fresh preview before another submission
  }
 };
+
+$('zionSubmitCheck').onclick=async()=>{
+ try{await checkSingleAvailability(true);}catch(_){}
+};
+['zionSubmitRoom','zionSubmitDate','zionSubmitStart','zionSubmitEnd'].forEach(id=>{
+ $(id).addEventListener('change',()=>{zionSingleAvailability=null;$('zionSubmitAvailability').textContent='Booking details changed. Check availability again before submitting.';});
+});
 $('zionSubmitForm').onsubmit=async e=>{
  e.preventDefault();
  const btn=$('zionSubmitButton'),msg=$('zionSubmitMessage');btn.disabled=true;msg.textContent='Submitting to Zion…';
@@ -353,6 +428,8 @@ $('zionSubmitForm').onsubmit=async e=>{
   remarks:$('zionSubmitRemarks').value.trim(),client_request_id:crypto.randomUUID()
  };
  try{
+  const availability=await checkSingleAvailability(false);
+  if(!availability.results[0].available)throw new Error('This room and time overlap with an existing booking. Please choose another time.');
   const {data,error}=await sb.functions.invoke('zion-booking-submit',{body:payload});
   if(error)throw error;
   if(!data?.ok)throw new Error(data?.error||'Zion submission failed.');
