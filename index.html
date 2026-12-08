@@ -42,6 +42,25 @@
     <div class="full"><button id="zionSubmitButton" type="submit">Submit booking to Zion</button><span id="zionSubmitMessage" class="muted"></span></div>
   </form>
 </div>
+<div class="card zion-weekly-card">
+ <h2>Recurring weekly booking</h2>
+ <p class="muted">Create a series of separate Zion booking requests for the same room, weekday, time and purpose. Each date can be approved or cancelled independently.</p>
+ <form id="zionWeeklyForm" class="form-grid">
+  <label class="zion-room-field">Room <select id="zionWeeklyRoom" required></select></label>
+  <label>Weekday<select id="zionWeeklyDay" required>
+   <option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5" selected>Friday</option><option value="6">Saturday</option><option value="0">Sunday</option>
+  </select></label>
+  <label>First date<input id="zionWeeklyFrom" type="date" required></label>
+  <label>Last date<input id="zionWeeklyTo" type="date" required></label>
+  <label>Start time<select id="zionWeeklyStart" required></select></label>
+  <label>End time<select id="zionWeeklyEnd" required></select></label>
+  <label class="full">Purpose<input id="zionWeeklyPurpose" maxlength="180" required placeholder="e.g. FBPC Choir Practice"></label>
+  <label class="full">Feedback (optional)<input id="zionWeeklyFeedback" maxlength="500"></label>
+  <label class="full">Remarks (optional)<input id="zionWeeklyRemarks" maxlength="500"></label>
+  <div class="full"><button id="zionWeeklyPreview" class="secondary" type="button">Preview dates</button><div id="zionWeeklyPreviewList" class="zion-weekly-preview muted"></div></div>
+  <div class="full"><button id="zionWeeklySubmit" type="submit" disabled>Submit weekly bookings</button><span id="zionWeeklyMessage" class="muted"></span></div>
+ </form>
+</div>
 <div class="card zion-my-submissions">
  <div class="section-head"><div><h2>My Zion submissions</h2><p class="muted">Track whether each submitted request has appeared in the synchronised Zion calendar.</p></div><button id="zionRequestsRefresh" class="secondary" type="button">Refresh status</button></div>
  <div id="zionMyRequests"><p class="muted">Loading your submissions…</p></div>

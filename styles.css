@@ -98,3 +98,14 @@
 .zion-failure-detail{margin-top:10px;font-size:.92em}
 .zion-failure-detail summary{cursor:pointer;color:var(--muted,#64748b)}
 .zion-failure-detail p{margin:8px 0 0;overflow-wrap:anywhere}
+
+
+/* Recurring weekly Zion booking form and date preview */
+.zion-weekly-card .form-grid{margin-top:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;row-gap:14px}
+.zion-weekly-card .form-grid label{display:block;margin:8px 0;font-weight:600}
+.zion-weekly-card .form-grid input,.zion-weekly-card .form-grid select{display:block;width:100%;min-height:44px;padding:10px 12px;border:1px solid #bbb;border-radius:8px;margin-top:7px;font:inherit;background:#fff;color:#18202a}
+.zion-weekly-card .form-grid .full{grid-column:1/-1}
+.zion-weekly-preview{margin-top:12px}
+.zion-weekly-preview ul{margin:8px 0;padding-left:22px}
+.zion-weekly-preview li{margin:4px 0}
+@media(max-width:600px){.zion-weekly-card .form-grid{grid-template-columns:1fr}.zion-weekly-card .form-grid .full{grid-column:auto}}
